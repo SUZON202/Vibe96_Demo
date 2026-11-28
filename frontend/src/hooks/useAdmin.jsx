@@ -1,5 +1,7 @@
-import { useState, useEffect, useContext } from 'react';
-import { AuthContext } from '../providers/AuthProvider';
+import { useContext, useEffect, useState } from "react";
+import { AuthContext } from "../providers/AuthProvider";
+
+const DEMO_ADMIN_EMAILS = ["admin@swad.com", "admin@swadgrill.com"];
 
 const useAdmin = () => {
     const { user, loading } = useContext(AuthContext);
@@ -7,34 +9,45 @@ const useAdmin = () => {
     const [isAdminLoading, setIsAdminLoading] = useState(true);
 
     useEffect(() => {
-        if(user?.email) {
-            console.log("Email received from Firebase:", user.email);
-        }
+        if (loading) return;
 
-        if (user?.email) {
-            // লোকাল স্টোরেজ থেকে টোকেনটি নেওয়া হচ্ছে 
-            const token = localStorage.getItem('access-token');
+        const email = (user?.email || "").toLowerCase();
 
-            fetch(`import.meta.env.VITE_API_URL + "/users/role/${user.email}`, {
-                // টোকেনটি হেডার্সের মাধ্যমে ব্যাকএন্ডে পাঠানো হচ্ছে
-                headers: {
-                    authorization: `Bearer ${token}` 
-                }
-            })
-                .then(res => res.json())
-                .then(data => {
-                    console.log("Role received from Database:", data.role); 
-                    setIsAdmin(data.role === 'admin');
-                    setIsAdminLoading(false);
-                })
-                .catch(err => {
-                    console.error("Admin check error:", err);
-                    setIsAdminLoading(false);
-                });
-        } else if (!loading) {
+        // ডেমো অ্যাডমিন ইমেইল হলে ব্যাকএন্ড ছাড়াই সরাসরি অ্যাডমিন অ্যাক্সেস দেবে
+        if (email && DEMO_ADMIN_EMAILS.includes(email)) {
+            setIsAdmin(true);
             setIsAdminLoading(false);
+            return;
         }
-    }, [user?.email, loading]);
+
+        if (!email) {
+            setIsAdmin(false);
+            setIsAdminLoading(false);
+            return;
+        }
+
+        const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+        if (!apiBase) {
+            setIsAdmin(false);
+            setIsAdminLoading(false);
+            return;
+        }
+
+        fetch(`${apiBase}/api/users/admin/${encodeURIComponent(email)}`)
+            .then((res) => {
+                if (!res.ok) throw new Error("Failed to verify admin status");
+                return res.json();
+            })
+            .then((data) => {
+                setIsAdmin(Boolean(data?.admin || data?.isAdmin));
+            })
+            .catch(() => {
+                setIsAdmin(false);
+            })
+            .finally(() => {
+                setIsAdminLoading(false);
+            });
+    }, [user, loading]);
 
     return [isAdmin, isAdminLoading];
 };

@@ -3,10 +3,10 @@ import { Search, ArrowUpRight, ArrowDownRight, DollarSign, ShoppingCart, Trendin
 import { useNavigate } from "react-router-dom";
 
 const sales = [
-  { name: "Direct", value: 45, color: "#f97316" }, 
-  { name: "Social Media", value: 30, color: "#f59e0b" }, 
-  { name: "Search Engine", value: 15, color: "#ef4444" }, 
-  { name: "Referral", value: 10, color: "#8b5cf6" }, 
+  { name: "Direct", value: 45, color: "#f97316" },
+  { name: "Social Media", value: 30, color: "#f59e0b" },
+  { name: "Search Engine", value: 15, color: "#ef4444" },
+  { name: "Referral", value: 10, color: "#8b5cf6" },
 ];
 
 const topProducts = [
@@ -26,7 +26,28 @@ function MiniChart({ points, color }) {
 }
 
 function Users({ size }) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+}
+
+function formatOrderItems(items) {
+  if (!items) return "N/A";
+  if (Array.isArray(items)) {
+    return items
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const name = item.name || item.title || "Item";
+          const qty = item.quantity ? ` x${item.quantity}` : "";
+          return `${name}${qty}`;
+        }
+        return String(item);
+      })
+      .join(", ");
+  }
+  if (typeof items === "object") {
+    return items.name || items.title || JSON.stringify(items);
+  }
+  return String(items);
 }
 
 export default function Dashboard() {
@@ -41,21 +62,38 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 💡 Fix applied here: Used template literal for proper string concatenation
-    fetch(`${import.meta.env.VITE_API_URL}/api/orders`)
-      .then((res) => res.json())
+    const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+    if (!rawApiUrl) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+
+    fetch(`${rawApiUrl}/api/orders`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
-        setOrders(Array.isArray(data) ? data : []);
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.orders)
+          ? data.orders
+          : [];
+        setOrders(list);
         setLoading(false);
       })
       .catch((err) => {
         console.error("Error fetching orders for dashboard:", err);
+        setOrders([]);
         setLoading(false);
       });
   }, []);
 
   // Calculate total revenue and total orders from database orders
-  const totalRevenue = orders.reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0);
+  const totalRevenue = orders.reduce((sum, item) => sum + (Number(item?.totalPrice) || 0), 0);
   const totalOrdersCount = orders.length;
   const avgOrderValue = totalOrdersCount > 0 ? (totalRevenue / totalOrdersCount).toFixed(2) : 0;
 
@@ -67,11 +105,11 @@ export default function Dashboard() {
   ];
 
   const filteredOrders = orders.filter((order) => {
-    const customerName = order.customerName || "";
-    const orderId = order._id || "";
-    const itemsStr = order.items || "";
+    const customerName = order?.customerName || "";
+    const orderId = order?._id ? String(order._id) : "";
+    const itemsStr = formatOrderItems(order?.items);
     const matchesSearch = `${orderId} ${customerName} ${itemsStr}`.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === "All Orders" || order.status === statusFilter;
+    const matchesStatus = statusFilter === "All Orders" || order?.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -86,7 +124,7 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-7 p-4 sm:p-7 lg:p-9 pb-12">
-      
+
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2 text-sm text-gray-400"><span className="h-2 w-2 rounded-full bg-orange-500" /> Your business at a glance</div>
@@ -103,7 +141,7 @@ export default function Dashboard() {
             </select>
           </label>
           <button onClick={downloadReport} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#101a2f] px-4 py-3 text-sm font-medium text-white transition hover:border-orange-500/40 hover:text-orange-400"><Download size={16} /> Export</button>
-          
+
           <button onClick={() => navigate("/demo/dashboard/add-product")} className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600"><Plus size={17} /> Add Product</button>
         </div>
       </section>
@@ -160,16 +198,15 @@ export default function Dashboard() {
           <div className="relative mx-auto mt-7 flex h-52 w-52 items-center justify-center">
             <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90">
               <circle cx="100" cy="100" r="72" fill="none" stroke="#0a0f1e" strokeWidth="22" />
-              {(() => { 
-                let offset = 0; 
-                const circumference = 2 * Math.PI * 72; 
-                return sales.map((s) => { 
-                  const length = (circumference * s.value) / 100; 
-                  // 💡 Fix applied here: Corrected the template literal backticks in strokeDasharray
-                  const el = <circle key={s.name} cx="100" cy="100" r="72" fill="none" stroke={s.color} strokeWidth="22" strokeDasharray={`${Math.max(0, length - 4)} ${circumference - length + 4}`} strokeDashoffset={-offset} strokeLinecap="round" />; 
-                  offset += length; 
-                  return el; 
-                }); 
+              {(() => {
+                let offset = 0;
+                const circumference = 2 * Math.PI * 72;
+                return sales.map((s) => {
+                  const length = (circumference * s.value) / 100;
+                  const el = <circle key={s.name} cx="100" cy="100" r="72" fill="none" stroke={s.color} strokeWidth="22" strokeDasharray={`${Math.max(0, length - 4)} ${circumference - length + 4}`} strokeDashoffset={-offset} strokeLinecap="round" />;
+                  offset += length;
+                  return el;
+                });
               })()}
             </svg>
             <div className="absolute text-center"><p className="text-xs text-gray-500">Total Sales</p><p className="mt-1 text-3xl font-bold text-white">100%</p><p className="mt-1 text-xs text-orange-400">All channels</p></div>
@@ -201,13 +238,14 @@ export default function Dashboard() {
                 ) : filteredOrders.length === 0 ? (
                   <tr><td colSpan={5} className="px-6 py-10 text-center text-sm text-gray-500">No orders match your search.</td></tr>
                 ) : (
-                  filteredOrders.map((order) => {
-                    const shortId = order._id ? order._id.slice(-6) : "N/A";
-                    const custName = order.customerName || "Unknown";
+                  filteredOrders.map((order, idx) => {
+                    const shortId = order?._id ? String(order._id).slice(-6) : "N/A";
+                    const custName = order?.customerName || "Unknown";
                     const initials = custName.slice(0, 2).toUpperCase();
-                    const orderStatus = order.status || "Pending";
+                    const orderStatus = order?.status || "Pending";
+                    const itemsText = formatOrderItems(order?.items);
                     return (
-                      <tr key={order._id || Math.random()} className="transition hover:bg-white/[0.03]">
+                      <tr key={order?._id || idx} className="transition hover:bg-white/[0.03]">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-xs font-bold text-orange-300">{initials}</div>
@@ -217,12 +255,12 @@ export default function Dashboard() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4"><p className="text-gray-300 max-w-[200px] truncate">{order.items || "N/A"}</p><p className="mt-1 text-xs text-gray-500">{order.date || "Recent"}</p></td>
-                        <td className="px-4 py-4 font-semibold text-orange-400">৳{order.totalPrice || 0}</td>
+                        <td className="px-4 py-4"><p className="text-gray-300 max-w-[200px] truncate">{itemsText}</p><p className="mt-1 text-xs text-gray-500">{order?.date || "Recent"}</p></td>
+                        <td className="px-4 py-4 font-semibold text-orange-400">৳{Number(order?.totalPrice) || 0}</td>
                         <td className="px-4 py-4">
                           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                            orderStatus === "Completed" ? "bg-emerald-500/15 text-emerald-400" : 
-                            orderStatus === "Processing" ? "bg-blue-500/15 text-blue-400" : 
+                            orderStatus === "Completed" ? "bg-emerald-500/15 text-emerald-400" :
+                            orderStatus === "Processing" ? "bg-blue-500/15 text-blue-400" :
                             orderStatus === "Cancelled" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"
                           }`}>
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />{orderStatus}
@@ -258,7 +296,7 @@ export default function Dashboard() {
         <p>© {new Date().getFullYear()} SwadPanel. Admin Dashboard UI.</p>
         <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-orange-500" /> Interface ready · Database connected</div>
       </footer>
-      
+
       {notice && <div className="fixed bottom-5 right-5 z-[60] flex max-w-sm items-center gap-3 rounded-xl border border-orange-500/30 bg-[#101a2f] px-5 py-4 text-sm text-white shadow-2xl"><CheckCircle2 size={19} className="shrink-0 text-orange-400" />{notice}<button onClick={() => setNotice("")} className="ml-2 text-gray-400 transition hover:text-white"><X size={16} /></button></div>}
     </div>
   );
