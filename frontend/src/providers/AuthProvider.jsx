@@ -10,39 +10,31 @@ import auth from "../firebase/firebase.config";
 
 export const AuthContext = createContext(null);
 
-const DEMO_ADMIN_STORAGE_KEY = "swad_demo_admin_user";
-
-const getAllowedDemoEmails = () => {
-  const configuredEmail = (import.meta.env.VITE_DEMO_EMAIL || "").trim().toLowerCase();
-  const defaults = ["admin@swad.com", "admin@swadgrill.com"];
-  if (configuredEmail && !defaults.includes(configuredEmail)) {
-    return [configuredEmail, ...defaults];
-  }
-  return defaults;
-};
+const DEMO_PREVIEW_STORAGE_KEY = "swad_demo_preview_session";
 
 const isDemoModeEnabled = () => {
   const flag = (import.meta.env.VITE_ENABLE_DEMO_MODE || "true").toString().toLowerCase();
   return flag !== "false";
 };
 
-const createDemoUserObject = (email) => ({
-  uid: "demo-admin-uid",
+const createDemoPreviewUser = (email) => ({
+  uid: "demo-preview-user",
   email,
-  displayName: "Admin User",
+  displayName: "Demo Reviewer",
   photoURL: "",
   emailVerified: true,
-  isDemoAdmin: true,
-  getIdToken: async () => "demo-admin-token",
+  isDemoPreview: true,
+  getIdToken: async () => "",
 });
 
-const getStoredDemoUser = () => {
+const getStoredDemoPreview = () => {
+  if (!isDemoModeEnabled()) return null;
   try {
-    const raw = localStorage.getItem(DEMO_ADMIN_STORAGE_KEY);
+    const raw = localStorage.getItem(DEMO_PREVIEW_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed?.email) {
-      return createDemoUserObject(parsed.email);
+      return createDemoPreviewUser(parsed.email);
     }
   } catch {
     // ignore storage errors
@@ -51,23 +43,26 @@ const getStoredDemoUser = () => {
 };
 
 const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => getStoredDemoUser());
+  const [user, setUser] = useState(() => getStoredDemoPreview());
   const [loading, setLoading] = useState(Boolean(auth));
 
-  const activateDemoAdminSession = (normalizedEmail) => {
-    const demoUser = createDemoUserObject(normalizedEmail);
+  const startDemoPreviewSession = (email) => {
+    const normalizedEmail = (email || import.meta.env.VITE_DEMO_EMAIL || "admin@swad.com")
+      .trim()
+      .toLowerCase();
+    const previewUser = createDemoPreviewUser(normalizedEmail);
     try {
       localStorage.setItem(
-        DEMO_ADMIN_STORAGE_KEY,
+        DEMO_PREVIEW_STORAGE_KEY,
         JSON.stringify({ email: normalizedEmail })
       );
-      localStorage.setItem("access-token", "demo-admin-token");
+      localStorage.removeItem("access-token");
     } catch {
       // ignore storage errors
     }
-    setUser(demoUser);
+    setUser(previewUser);
     setLoading(false);
-    return { user: demoUser };
+    return { user: previewUser };
   };
 
   const createUser = (email, password) => {
@@ -82,35 +77,28 @@ const AuthProvider = ({ children }) => {
   };
 
   const signIn = async (email, password) => {
-    const normalizedEmail = (email || "").trim().toLowerCase();
-    const allowedDemoEmails = getAllowedDemoEmails();
-    const configuredDemoPassword = (import.meta.env.VITE_DEMO_PASSWORD || "").trim();
-
-    const isDemoAdminRequest =
-      isDemoModeEnabled() &&
-      allowedDemoEmails.includes(normalizedEmail) &&
-      (!configuredDemoPassword || password === configuredDemoPassword);
+    const cleanEmail = (email || "").trim();
+    if (!cleanEmail) {
+      return Promise.reject(new Error("Email is required."));
+    }
 
     if (!auth) {
-      if (isDemoAdminRequest) {
-        return activateDemoAdminSession(normalizedEmail);
+      if (isDemoModeEnabled()) {
+        return startDemoPreviewSession(cleanEmail);
       }
       return Promise.reject(new Error("Firebase Auth is not configured."));
     }
 
     setLoading(true);
     try {
-      const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const result = await signInWithEmailAndPassword(auth, cleanEmail, password);
       try {
-        localStorage.removeItem(DEMO_ADMIN_STORAGE_KEY);
+        localStorage.removeItem(DEMO_PREVIEW_STORAGE_KEY);
       } catch {
-        // ignore
+        // ignore storage errors
       }
       return result;
     } catch (error) {
-      if (isDemoAdminRequest) {
-        return activateDemoAdminSession(normalizedEmail);
-      }
       setLoading(false);
       throw error;
     }
@@ -128,10 +116,10 @@ const AuthProvider = ({ children }) => {
 
   const logOut = () => {
     try {
-      localStorage.removeItem(DEMO_ADMIN_STORAGE_KEY);
+      localStorage.removeItem(DEMO_PREVIEW_STORAGE_KEY);
       localStorage.removeItem("access-token");
     } catch {
-      // ignore
+      // ignore storage errors
     }
 
     if (!auth) {
@@ -143,7 +131,7 @@ const AuthProvider = ({ children }) => {
     setLoading(true);
     return signOut(auth)
       .catch(() => {
-        // ignore if only demo session was active
+        // ignore if only preview session was active
       })
       .finally(() => {
         setUser(null);
@@ -153,9 +141,9 @@ const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     if (!auth) {
-      const storedDemo = getStoredDemoUser();
-      if (storedDemo) {
-        setUser(storedDemo);
+      const storedPreview = getStoredDemoPreview();
+      if (storedPreview) {
+        setUser(storedPreview);
       }
       setLoading(false);
       return;
@@ -175,11 +163,15 @@ const AuthProvider = ({ children }) => {
             }
             setUser(currentUser);
           } else {
-            const storedDemo = getStoredDemoUser();
-            if (storedDemo) {
-              setUser(storedDemo);
+            const storedPreview = getStoredDemoPreview();
+            if (storedPreview) {
+              setUser(storedPreview);
             } else {
-              localStorage.removeItem("access-token");
+              try {
+                localStorage.removeItem("access-token");
+              } catch {
+                // ignore storage errors
+              }
               setUser(null);
             }
           }
@@ -187,9 +179,9 @@ const AuthProvider = ({ children }) => {
         },
         (error) => {
           console.error("Auth listener error:", error);
-          const storedDemo = getStoredDemoUser();
-          if (storedDemo) {
-            setUser(storedDemo);
+          const storedPreview = getStoredDemoPreview();
+          if (storedPreview) {
+            setUser(storedPreview);
           }
           setLoading(false);
         }
@@ -215,6 +207,7 @@ const AuthProvider = ({ children }) => {
     signIn,
     updateUserProfile,
     logOut,
+    startDemoPreviewSession,
   };
 
   return (
