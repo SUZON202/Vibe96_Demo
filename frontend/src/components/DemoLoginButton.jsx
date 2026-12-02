@@ -15,11 +15,10 @@ const DemoLoginButton = ({ onSuccessRedirect = '/demo/dashboard', onFillCredenti
     const passwordDisplayLabel = demoPassword ? '••••••••' : 'Configured via VITE_DEMO_PASSWORD';
 
     const handleFillOnly = () => {
-        const fillPass = demoPassword || 'demo-session-key';
         if (typeof onFillCredentials === 'function') {
-            onFillCredentials(demoEmail, fillPass);
+            onFillCredentials(demoEmail, demoPassword);
         }
-        toast.success('Demo email & session key filled into the form!', { duration: 2000 });
+        toast.success('Demo credentials filled into the form!', { duration: 2000 });
     };
 
     const handleCopyEmail = () => {
@@ -36,15 +35,14 @@ const DemoLoginButton = ({ onSuccessRedirect = '/demo/dashboard', onFillCredenti
 
         setDemoLoading(true);
         const toastId = toast.loading('Logging into Demo Admin...');
-        const sessionPass = demoPassword || 'demo-session-key';
 
         try {
             if (typeof onFillCredentials === 'function') {
-                onFillCredentials(demoEmail, sessionPass);
+                onFillCredentials(demoEmail, demoPassword);
             }
 
             if (typeof signIn === 'function') {
-                await signIn(demoEmail, sessionPass);
+                await signIn(demoEmail, demoPassword);
             }
 
             toast.dismiss(toastId);

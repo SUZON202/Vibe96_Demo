@@ -89,7 +89,6 @@ const AuthProvider = ({ children }) => {
     const isDemoAdminRequest =
       isDemoModeEnabled() &&
       allowedDemoEmails.includes(normalizedEmail) &&
-      Boolean((password || "").trim()) &&
       (!configuredDemoPassword || password === configuredDemoPassword);
 
     if (!auth) {
