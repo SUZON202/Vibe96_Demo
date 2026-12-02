@@ -7,11 +7,20 @@ const { getDb } = require('../database/db');
 
 const MAX_ITEM_QUANTITY = 100;
 
+const getTokenEmail = (req) =>
+  (req.user?.email || req.decoded?.email || '').trim().toLowerCase();
+
 router.post('/create-payment-intent', verifyToken, async (req, res) => {
   try {
-    const { items, email } = req.body;
+    const { items, email } = req.body || {};
+    const tokenEmail = getTokenEmail(req);
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!email || typeof email !== 'string' || email !== req.decoded.email) {
+    if (!tokenEmail) {
+      return res.status(401).send({ error: 'Unauthorized access: Token email missing' });
+    }
+
+    if (!normalizedEmail || normalizedEmail !== tokenEmail) {
       return res.status(403).send({ message: 'Forbidden access' });
     }
 
@@ -28,7 +37,7 @@ router.post('/create-payment-intent', verifyToken, async (req, res) => {
 
     for (const cartItem of items) {
       const id = cartItem?._id ?? cartItem?.id ?? cartItem?.productId;
-      const quantity = cartItem?.quantity;
+      const quantity = Number(cartItem?.quantity);
 
       if (typeof id !== 'string' || !ObjectId.isValid(id)) {
         return res.status(400).send({ error: 'Invalid product id' });
@@ -66,7 +75,7 @@ router.post('/create-payment-intent', verifyToken, async (req, res) => {
       if (unitPrice === undefined) {
         return res.status(400).send({ error: `Product not found or invalid price: ${item.key}` });
       }
-      calculatedAmount += unitPrice * item.quantity;
+      calculatedAmount = Number((calculatedAmount + unitPrice * item.quantity).toFixed(2));
     }
 
     const amountInCents = Math.round(calculatedAmount * 100);
@@ -74,18 +83,24 @@ router.post('/create-payment-intent', verifyToken, async (req, res) => {
       return res.status(400).send({ error: 'Invalid calculated payment amount' });
     }
 
-    // new Stripe(key) সঠিকভাবে ইনস্ট্যান্স তৈরি করা হচ্ছে
-    const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: '2024-06-20',
+    });
 
     const paymentIntent = await stripeClient.paymentIntents.create({
       amount: amountInCents,
       currency: 'usd',
       payment_method_types: ['card'],
+      metadata: {
+        customerEmail: normalizedEmail,
+        itemCount: String(normalizedItems.length),
+      },
     });
 
-    res.send({ clientSecret: paymentIntent.client_secret });
+    return res.send({ clientSecret: paymentIntent.client_secret });
   } catch (error) {
-    res.status(500).send({ error: error.message });
+    console.error('Payment intent error:', error.message);
+    return res.status(500).send({ error: 'Failed to initialize payment intent' });
   }
 });
 

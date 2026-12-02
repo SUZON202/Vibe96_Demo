@@ -1,13 +1,14 @@
 {
   "name": "swad-grill-frontend",
   "private": true,
-  "version": "1.2.3",
+  "version": "1.2.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "audit": "npm audit --audit-level=high",
     "db:setup": "node -e \"console.log('Database setup check completed.')\"",
     "seed": "node -e \"console.log('Database seed check completed.')\""
   },

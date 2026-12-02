@@ -11,13 +11,15 @@ const DemoLoginButton = ({ onSuccessRedirect = '/demo/dashboard', onFillCredenti
     const navigate = useNavigate();
 
     const demoEmail = import.meta.env.VITE_DEMO_EMAIL || 'admin@swad.com';
-    const demoPassword = import.meta.env.VITE_DEMO_PASSWORD || 'swad2019';
+    const demoPassword = import.meta.env.VITE_DEMO_PASSWORD || '';
+    const passwordDisplayLabel = demoPassword ? '••••••••' : 'Configured via VITE_DEMO_PASSWORD';
 
     const handleFillOnly = () => {
+        const fillPass = demoPassword || 'demo-session-key';
         if (typeof onFillCredentials === 'function') {
-            onFillCredentials(demoEmail, demoPassword);
+            onFillCredentials(demoEmail, fillPass);
         }
-        toast.success('Demo email & password filled into the form!', { duration: 2000 });
+        toast.success('Demo email & session key filled into the form!', { duration: 2000 });
     };
 
     const handleCopyEmail = () => {
@@ -34,14 +36,15 @@ const DemoLoginButton = ({ onSuccessRedirect = '/demo/dashboard', onFillCredenti
 
         setDemoLoading(true);
         const toastId = toast.loading('Logging into Demo Admin...');
+        const sessionPass = demoPassword || 'demo-session-key';
 
         try {
             if (typeof onFillCredentials === 'function') {
-                onFillCredentials(demoEmail, demoPassword);
+                onFillCredentials(demoEmail, sessionPass);
             }
 
             if (typeof signIn === 'function') {
-                await signIn(demoEmail, demoPassword);
+                await signIn(demoEmail, sessionPass);
             }
 
             toast.dismiss(toastId);
@@ -99,9 +102,9 @@ const DemoLoginButton = ({ onSuccessRedirect = '/demo/dashboard', onFillCredenti
                     <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-gray-400">
                             <Lock size={13} className="text-orange-400" />
-                            Demo Password:
+                            Demo Auth:
                         </span>
-                        <span className="font-mono font-semibold text-white">{demoPassword}</span>
+                        <span className="font-mono text-[11px] font-semibold text-gray-300">{passwordDisplayLabel}</span>
                     </div>
                 </div>
 

@@ -1,7 +1,7 @@
 # CLAUDE.md — AI Coding Guide for Swad Grill
 
 ## Project Overview
-**Swad Grill** is a full-stack restaurant storefront, table reservation, and **SwadPanel** admin management platform built with React, Vite, Tailwind CSS, Node.js, Express, MongoDB, and Firebase Authentication.
+**Swad Grill** is a full-stack restaurant storefront, table reservation, and **SwadPanel** admin management platform built with React, Vite (`7.3.1`), Tailwind CSS, Node.js, Express, MongoDB, and Firebase Authentication.
 
 ## Architecture
 - **Frontend (`frontend/`):** React + Vite single-page application using React Router for storefront routes (`/demo`, `/demo/menu`, `/demo/reservation`, `/demo/order-tracking`), landing overview (`/`), demo login (`/demo/login`), and protected admin console routes (`/demo/dashboard`, `/demo/dashboard/orders`, `/demo/dashboard/products`, `/demo/dashboard/customers`, `/demo/dashboard/analytics`, `/demo/dashboard/settings`).

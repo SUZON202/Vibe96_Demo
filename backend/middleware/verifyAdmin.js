@@ -1,13 +1,27 @@
-const { isAdminEmail } = require('./roles');
+const { isAdminEmail, isAdminRole } = require('./roles');
 
 const verifyAdmin = async (req, res, next) => {
   try {
-    if (!(await isAdminEmail(req.decoded?.email))) {
+    const principal = req.user || req.decoded;
+    const email = principal?.email;
+
+    if (!email) {
+      return res.status(401).send({ message: 'Unauthorized access: User identity missing' });
+    }
+
+    if (principal?.isDemoAdmin || principal?.isDemo) {
+      return res.status(403).send({ message: 'Forbidden access: Demo session cannot perform admin mutations' });
+    }
+
+    const allowed = await isAdminEmail(email);
+    if (!allowed && !isAdminRole(principal?.role)) {
       return res.status(403).send({ message: 'Forbidden access: Admins only' });
     }
-    next();
+
+    return next();
   } catch (error) {
-    res.status(500).send({ message: 'Authorization check failed' });
+    console.error('Authorization check error:', error.message);
+    return res.status(500).send({ message: 'Authorization check failed' });
   }
 };
 

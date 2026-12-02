@@ -11,9 +11,19 @@ import auth from "../firebase/firebase.config";
 export const AuthContext = createContext(null);
 
 const DEMO_ADMIN_STORAGE_KEY = "swad_demo_admin_user";
-const DEMO_ADMIN_ACCOUNTS = {
-  "admin@swad.com": "swad2019",
-  "admin@swadgrill.com": "swad2019",
+
+const getAllowedDemoEmails = () => {
+  const configuredEmail = (import.meta.env.VITE_DEMO_EMAIL || "").trim().toLowerCase();
+  const defaults = ["admin@swad.com", "admin@swadgrill.com"];
+  if (configuredEmail && !defaults.includes(configuredEmail)) {
+    return [configuredEmail, ...defaults];
+  }
+  return defaults;
+};
+
+const isDemoModeEnabled = () => {
+  const flag = (import.meta.env.VITE_ENABLE_DEMO_MODE || "true").toString().toLowerCase();
+  return flag !== "false";
 };
 
 const createDemoUserObject = (email) => ({
@@ -73,12 +83,17 @@ const AuthProvider = ({ children }) => {
 
   const signIn = async (email, password) => {
     const normalizedEmail = (email || "").trim().toLowerCase();
-    const isDemoAdmin =
-      Object.prototype.hasOwnProperty.call(DEMO_ADMIN_ACCOUNTS, normalizedEmail) &&
-      DEMO_ADMIN_ACCOUNTS[normalizedEmail] === password;
+    const allowedDemoEmails = getAllowedDemoEmails();
+    const configuredDemoPassword = (import.meta.env.VITE_DEMO_PASSWORD || "").trim();
+
+    const isDemoAdminRequest =
+      isDemoModeEnabled() &&
+      allowedDemoEmails.includes(normalizedEmail) &&
+      Boolean((password || "").trim()) &&
+      (!configuredDemoPassword || password === configuredDemoPassword);
 
     if (!auth) {
-      if (isDemoAdmin) {
+      if (isDemoAdminRequest) {
         return activateDemoAdminSession(normalizedEmail);
       }
       return Promise.reject(new Error("Firebase Auth is not configured."));
@@ -94,7 +109,7 @@ const AuthProvider = ({ children }) => {
       }
       return result;
     } catch (error) {
-      if (isDemoAdmin) {
+      if (isDemoAdminRequest) {
         return activateDemoAdminSession(normalizedEmail);
       }
       setLoading(false);
