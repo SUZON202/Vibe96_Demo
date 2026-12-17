@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Search, ArrowUpRight, ArrowDownRight, DollarSign, ShoppingCart, TrendingUp, MoreHorizontal, Download, CalendarDays, Eye, Plus, CheckCircle2, X, Package } from "lucide-react";
+import { Search, ArrowUpRight, ArrowDownRight, DollarSign, ShoppingCart, TrendingUp, MoreHorizontal, Download, CalendarDays, Eye, Plus, CheckCircle2, X, Package, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const sales = [
@@ -122,6 +122,13 @@ export default function Dashboard() {
     showNotice("Your order report has been downloaded.");
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.clear();
+    navigate("/", { replace: true });
+  };
+
   return (
     <div className="mx-auto max-w-[1600px] space-y-7 p-4 sm:p-7 lg:p-9 pb-12">
 
@@ -143,6 +150,8 @@ export default function Dashboard() {
           <button onClick={downloadReport} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#101a2f] px-4 py-3 text-sm font-medium text-white transition hover:border-orange-500/40 hover:text-orange-400"><Download size={16} /> Export</button>
 
           <button onClick={() => navigate("/demo/dashboard/add-product")} className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600"><Plus size={17} /> Add Product</button>
+
+          <button type="button" onClick={handleLogout} className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/20 hover:text-rose-300 cursor-pointer"><LogOut size={16} /> Logout</button>
         </div>
       </section>
 
