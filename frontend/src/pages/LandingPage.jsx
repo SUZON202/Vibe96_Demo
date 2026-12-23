@@ -26,9 +26,6 @@ import aboutImg from "../assets/About page.png";
 
 const LIVE_APP_URL = "/demo";
 const LIVE_ADMIN_URL = "/demo/login";
-const LIVE_LOGIN_URL = "/demo/login";
-
-// Vibe96 প্রজেক্ট/বাই লিংক এখানে বসাতে পারেন
 const VIBE96_BUY_URL = "https://vibe96.com";
 
 const ExternalLink = ({ href, className = "", children, ...props }) => {
@@ -517,7 +514,7 @@ const LandingPage = () => {
                   </Link>
 
                   <Link
-                    to={LIVE_LOGIN_URL}
+                    to={LIVE_ADMIN_URL}
                     className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border px-6 py-3.5 text-sm font-semibold transition sm:w-auto ${
                       darkMode
                         ? "border-white/15 bg-white/5 text-white hover:bg-white/10"
@@ -533,7 +530,7 @@ const LandingPage = () => {
         </section>
       </main>
 
-      {/* Footer (No Contact Details / Social Links) */}
+      {/* Footer */}
       <footer
         className={`border-t py-8 text-sm ${
           darkMode

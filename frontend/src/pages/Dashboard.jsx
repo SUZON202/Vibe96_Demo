@@ -57,7 +57,6 @@ export default function Dashboard() {
   const [statusFilter, setStatusFilter] = useState("All Orders");
   const [notice, setNotice] = useState("");
 
-  // State to fetch real orders from the database
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -92,7 +91,6 @@ export default function Dashboard() {
       });
   }, []);
 
-  // Calculate total revenue and total orders from database orders
   const totalRevenue = orders.reduce((sum, item) => sum + (Number(item?.totalPrice) || 0), 0);
   const totalOrdersCount = orders.length;
   const avgOrderValue = totalOrdersCount > 0 ? (totalRevenue / totalOrdersCount).toFixed(2) : 0;
@@ -181,7 +179,7 @@ export default function Dashboard() {
         <article className="rounded-2xl border border-white/[0.08] bg-[#101a2f] p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div><h2 className="text-lg font-bold text-white">Revenue Overview</h2><p className="mt-1 text-sm text-gray-500">Your sales performance for {period.toLowerCase()}</p></div>
-            <button onClick={() => showNotice("Revenue chart is displaying real-time aggregated metrics.")} className="rounded-lg p-2 text-gray-500 hover:bg-white/5 hover:text-white"><MoreHorizontal size={20} /></button>
+            <button onClick={() => navigate("/demo/dashboard/analytics")} title="View Analytics" className="rounded-lg p-2 text-gray-500 hover:bg-white/5 hover:text-white"><MoreHorizontal size={20} /></button>
           </div>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-3xl font-bold text-white">৳{totalRevenue.toLocaleString("en-BD")}.00</p><p className="mt-2 flex items-center gap-1 text-xs text-emerald-400"><TrendingUp size={14} /> 12.8% <span className="text-gray-500">growth this period</span></p></div>
